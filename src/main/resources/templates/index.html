@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════
+     HEADER
+════════════════════════════════════════════════════ -->
+<header class="site-header">
+    <div class="container">
+        <h1>🎓 Student Management System</h1>
+        <p>Register students and view the full roster below.</p>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- ═══════════════════════════════════════════════
+         FLASH MESSAGES (success / error)
+    ════════════════════════════════════════════════ -->
+    <div th:if="${successMessage}" class="alert alert-success" role="alert">
+        ✅ <span th:text="${successMessage}"></span>
+    </div>
+
+    <div th:if="${errorMessage}" class="alert alert-error" role="alert">
+        ❌ <span th:text="${errorMessage}"></span>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+         VIEW LAYER — REGISTRATION FORM
+         Bound to the Student model object via th:object
+    ════════════════════════════════════════════════ -->
+    <section class="card form-section">
+        <h2>📝 Student Registration Form</h2>
+
+        <!--
+            th:action  → maps to POST /students (handled by StudentViewController)
+            th:object  → binds form fields to Student model attributes
+            method="post" → HTTP POST
+        -->
+        <form th:action="@{/students}" th:object="${student}" method="post" novalidate>
+
+            <!-- Name Field -->
+            <div class="form-group" th:classappend="${#fields.hasErrors('name')} ? 'has-error'">
+                <label for="name">Full Name <span class="required">*</span></label>
+                <input type="text"
+                       id="name"
+                       th:field="*{name}"
+                       placeholder="e.g. Alice Smith"
+                       autocomplete="name"/>
+                <span class="field-error" th:if="${#fields.hasErrors('name')}"
+                      th:errors="*{name}"></span>
+            </div>
+
+            <!-- Email Field -->
+            <div class="form-group" th:classappend="${#fields.hasErrors('email')} ? 'has-error'">
+                <label for="email">Email Address <span class="required">*</span></label>
+                <input type="email"
+                       id="email"
+                       th:field="*{email}"
+                       placeholder="e.g. alice@example.com"
+                       autocomplete="email"/>
+                <span class="field-error" th:if="${#fields.hasErrors('email')}"
+                      th:errors="*{email}"></span>
+            </div>
+
+            <!-- Course Field (dropdown + free-text combined) -->
+            <div class="form-group" th:classappend="${#fields.hasErrors('course')} ? 'has-error'">
+                <label for="course">Course <span class="required">*</span></label>
+                <select id="course" th:field="*{course}">
+                    <option value="">— Select a course —</option>
+                    <option value="Computer Science">Computer Science</option>
+                    <option value="Information Technology">Information Technology</option>
+                    <option value="Data Science">Data Science</option>
+                    <option value="Artificial Intelligence">Artificial Intelligence</option>
+                    <option value="Cybersecurity">Cybersecurity</option>
+                    <option value="Software Engineering">Software Engineering</option>
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Physics">Physics</option>
+                    <option value="Business Administration">Business Administration</option>
+                    <option value="Other">Other</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('course')}"
+                      th:errors="*{course}"></span>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">➕ Register Student</button>
+                <button type="reset" class="btn btn-secondary">🔄 Reset</button>
+            </div>
+
+        </form>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════
+         VIEW LAYER — STUDENT LIST TABLE
+         Data is fetched from the database via the model
+    ════════════════════════════════════════════════ -->
+    <section class="card table-section">
+        <div class="table-header">
+            <h2>📋 Registered Students</h2>
+            <span class="badge" th:text="${students.size()} + ' student(s)'">0 students</span>
+        </div>
+
+        <!-- Empty State -->
+        <div th:if="${students.empty}" class="empty-state">
+            <p>🎒 No students registered yet. Use the form above to add the first one!</p>
+        </div>
+
+        <!-- Student Table -->
+        <div th:if="${!students.empty}" class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Course</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!--
+                        th:each  → iterates over the 'students' list from the Model
+                        iterStat → provides index, count, first, last, odd, even
+                    -->
+                    <tr th:each="student, iterStat : ${students}"
+                        th:classappend="${iterStat.odd} ? 'row-odd' : 'row-even'">
+                        <td th:text="${iterStat.count}">1</td>
+                        <td><span class="id-badge" th:text="${student.id}">1</span></td>
+                        <td th:text="${student.name}">Name</td>
+                        <td th:text="${student.email}">email@example.com</td>
+                        <td><span class="course-tag" th:text="${student.course}">Course</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════
+         API INFO
+    ════════════════════════════════════════════════ -->
+    <section class="card api-section">
+        <h2>🔌 REST API Endpoints</h2>
+        <table class="api-table">
+            <thead>
+                <tr><th>Method</th><th>URL</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><span class="method-badge post">POST</span></td>
+                    <td><code>/api/students</code></td>
+                    <td>Create a new student (JSON body)</td>
+                </tr>
+                <tr>
+                    <td><span class="method-badge get">GET</span></td>
+                    <td><code>/api/students</code></td>
+                    <td>Retrieve all students</td>
+                </tr>
+                <tr>
+                    <td><span class="method-badge get">GET</span></td>
+                    <td><code>/api/students/{id}</code></td>
+                    <td>Get student by ID</td>
+                </tr>
+                <tr>
+                    <td><span class="method-badge get">GET</span></td>
+                    <td><code>/api/students/course/{course}</code></td>
+                    <td>Get students by course</td>
+                </tr>
+                <tr>
+                    <td><span class="method-badge get">GET</span></td>
+                    <td><code>/h2-console</code></td>
+                    <td>H2 Database Console (dev only)</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+</main>
+
+<footer class="site-footer">
+    <div class="container">
+        <p>Student Management System &nbsp;|&nbsp; Spring Boot + JPA/Hibernate + H2/MySQL + Thymeleaf</p>
+    </div>
+</footer>
+
+</body>
+</html>
